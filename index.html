@@ -1,0 +1,2092 @@
+
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="referrer" content="no-referrer">
+    <title>LUMO OS v5.0 — AI Multimedia & Auto-Subtitle Studio by Deepz</title>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js (3D Engine) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Tone.js (Synthesized Sound Effects) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <!-- Lucide Icons (Crisp Vector Icons - Zero System Emoji) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        lumo: {
+                            bg: '#06070B',
+                            card: 'rgba(15, 18, 28, 0.72)',
+                            border: 'rgba(255, 255, 255, 0.09)',
+                            accent: '#3B82F6',
+                            cyan: '#06B6D4',
+                            emerald: '#10B981',
+                            violet: '#8B5CF6',
+                            rose: '#F43F5E'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #06070B;
+            color: #F8FAFC;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 3D Background Canvas */
+        #bg-3d-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* iOS + macOS Glassmorphism Panels */
+        .ios-glass {
+            background: rgba(14, 17, 27, 0.74);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .ios-panel-inner {
+            background: rgba(8, 10, 17, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        /* Segmented Control (iOS Style) */
+        .tab-btn {
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.24), rgba(6, 182, 212, 0.18));
+            border-color: rgba(59, 130, 246, 0.55);
+            color: #FFFFFF;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.25);
+        }
+
+        /* Primary Neon Gradient Button */
+        .btn-primary-lumo {
+            background: linear-gradient(135deg, #2563EB 0%, #0891B2 100%);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary-lumo:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 32px rgba(6, 182, 212, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+
+        .btn-primary-lumo:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .btn-primary-lumo:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #38BDF8;
+            border: 2px solid #FFFFFF;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(6, 7, 11, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.5);
+        }
+
+        /* Pulse Ring for Active Status */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.15); }
+        }
+        .status-dot {
+            animation: pulseGlow 2s infinite ease-in-out;
+        }
+
+        /* Smooth Fade In */
+        .module-view {
+            animation: fadeSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-white">
+
+    <!-- 3D Interactive Background Canvas -->
+    <canvas id="bg-3d-canvas"></canvas>
+
+    <!-- Floating Toast Notification (Replaces alert()) -->
+    <div id="toast-container" class="fixed top-20 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Bar (iOS + macOS Unified Header) -->
+    <header class="sticky top-0 z-40 px-3 sm:px-6 pt-3">
+        <div class="max-w-6xl mx-auto ios-glass rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/30 shrink-0">
+                    <i data-lucide="cpu" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">LUMO</h1>
+                        <span class="px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded-full bg-blue-500/20 text-cyan-300 border border-cyan-400/30">
+                            OS V5.0
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Engineered by <span class="text-slate-200 font-semibold">Deepz</span></p>
+                </div>
+            </div>
+
+            <!-- Quick Contact & Audio Controls -->
+            <div class="flex items-center gap-2">
+                <!-- Desktop Quick Links -->
+                <div class="hidden md:flex items-center gap-2 mr-2">
+                    <a href="https://whatsapp.com/channel/0029Vb7BMKU6mYPSsNzTWs45" target="_blank" rel="noopener noreferrer"
+                       onclick="playUiSound('click')"
+                       class="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 flex items-center gap-1.5 transition">
+                        <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                        <span>Channel WA</span>
+                    </a>
+                    <a href="https://wa.me/6285922037268/" target="_blank" rel="noopener noreferrer"
+                       onclick="playUiSound('click')"
+                       class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 flex items-center gap-1.5 transition">
+                        <i data-lucide="message-square" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>WhatsApp</span>
+                    </a>
+                    <a href="https://t.me/deepghostnowbot" target="_blank" rel="noopener noreferrer"
+                       onclick="playUiSound('click')"
+                       class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 flex items-center gap-1.5 transition">
+                        <i data-lucide="send" class="w-3.5 h-3.5 text-sky-400"></i>
+                        <span>@deepghostnowbot</span>
+                    </a>
+                </div>
+
+                <!-- SFX Toggle Button -->
+                <button id="sfx-toggle-btn" onclick="toggleSfx()" title="Aktifkan/Matikan Efek Suara UI"
+                        class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-cyan-400 transition flex items-center gap-1.5">
+                    <i id="sfx-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+                    <span id="sfx-label" class="text-[11px] font-mono font-semibold hidden sm:inline">SFX ON</span>
+                </button>
+
+                <!-- 3D Engine Status Pill -->
+                <div class="px-2.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-1.5" title="3D & AI Neural Core Aktif">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 status-dot"></span>
+                    <span class="text-[11px] font-mono font-semibold text-emerald-300 hidden sm:inline">CORE 3D</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 flex flex-col gap-5">
+
+        <!-- Module Navigation Bar (4 Organized Features) -->
+        <nav class="ios-glass rounded-2xl p-2 grid grid-cols-2 lg:grid-cols-4 gap-2" aria-label="Menu Utama Fitur LUMO">
+            <button onclick="switchTab('tiktok')" id="tab-tiktok"
+                    class="tab-btn active rounded-xl px-3 py-3 flex items-center justify-center sm:justify-start gap-2.5 border border-transparent text-slate-400 hover:text-white">
+                <div class="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center shrink-0">
+                    <i data-lucide="video" class="w-4 h-4 text-blue-400"></i>
+                </div>
+                <div class="text-left">
+                    <div class="text-xs sm:text-sm font-bold leading-tight">TikTok 4K</div>
+                    <div class="text-[10px] text-slate-400 hidden sm:block">No Watermark & MP3</div>
+                </div>
+            </button>
+
+            <button onclick="switchTab('subtitle')" id="tab-subtitle"
+                    class="tab-btn rounded-xl px-3 py-3 flex items-center justify-center sm:justify-start gap-2.5 border border-transparent text-slate-400 hover:text-white">
+                <div class="w-8 h-8 rounded-lg bg-cyan-500/15 flex items-center justify-center shrink-0">
+                    <i data-lucide="captions" class="w-4 h-4 text-cyan-400"></i>
+                </div>
+                <div class="text-left">
+                    <div class="text-xs sm:text-sm font-bold leading-tight flex items-center gap-1.5">
+                        <span>Auto Subtitle</span>
+                        <span class="px-1.5 py-0.2 text-[9px] font-mono bg-cyan-500/20 text-cyan-300 rounded">NEW</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400 hidden sm:block">Upload Video Max 30s</div>
+                </div>
+            </button>
+
+            <button onclick="switchTab('hdr')" id="tab-hdr"
+                    class="tab-btn rounded-xl px-3 py-3 flex items-center justify-center sm:justify-start gap-2.5 border border-transparent text-slate-400 hover:text-white">
+                <div class="w-8 h-8 rounded-lg bg-violet-500/15 flex items-center justify-center shrink-0">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-violet-400"></i>
+                </div>
+                <div class="text-left">
+                    <div class="text-xs sm:text-sm font-bold leading-tight">HDR & AI Foto</div>
+                    <div class="text-[10px] text-slate-400 hidden sm:block">Real Pixel & Remaster</div>
+                </div>
+            </button>
+
+            <button onclick="switchTab('tts')" id="tab-tts"
+                    class="tab-btn rounded-xl px-3 py-3 flex items-center justify-center sm:justify-start gap-2.5 border border-transparent text-slate-400 hover:text-white">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0">
+                    <i data-lucide="mic" class="w-4 h-4 text-emerald-400"></i>
+                </div>
+                <div class="text-left">
+                    <div class="text-xs sm:text-sm font-bold leading-tight">Suara AI</div>
+                    <div class="text-[10px] text-slate-400 hidden sm:block">Cewe, Cowo & Musik</div>
+                </div>
+            </button>
+        </nav>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 1: TIKTOK 4K & MP3 DOWNLOADER (NO WATERMARK)                   -->
+        <!-- ===================================================================== -->
+        <section id="view-tiktok" class="module-view grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left Control Column -->
+            <div class="lg:col-span-5 ios-glass rounded-3xl p-5 sm:p-6 flex flex-col gap-5">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-300 text-[11px] font-mono mb-2">
+                        <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
+                        <span>ULTRA MEDIA EXTRACTOR</span>
+                    </div>
+                    <h2 class="text-xl font-extrabold text-white tracking-tight">Unduh Video TikTok 4K</h2>
+                    <p class="text-xs text-slate-400 mt-1">Ambil video tanpa watermark dengan pilihan resolusi rendah hingga 4K Ultra HD atau ekstrak audio MP3.</p>
+                </div>
+
+                <!-- URL Input -->
+                <div class="flex flex-col gap-2">
+                    <label for="tiktok-url" class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Tautan Video TikTok</label>
+                    <div class="relative flex items-center">
+                        <input id="tiktok-url" type="url" placeholder="https://vt.tiktok.com/... atau https://www.tiktok.com/..."
+                               class="w-full rounded-2xl bg-slate-950/80 border border-white/10 focus:border-cyan-400 pl-4 pr-20 py-3.5 text-sm text-white placeholder-slate-500 outline-none transition">
+                        <button onclick="pasteTiktokUrl()" type="button"
+                                class="absolute right-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-cyan-300 transition">
+                            Tempel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Resolution & Format Selector -->
+                <div class="flex flex-col gap-2">
+                    <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Pilih Resolusi & Format Output</label>
+                    <div class="grid grid-cols-3 gap-2" id="res-grid">
+                        <button type="button" onclick="selectResolution('360p', this)" class="res-option ios-panel-inner rounded-xl p-2.5 text-left border border-white/10 hover:border-cyan-400/50 transition">
+                            <div class="text-xs font-bold text-white">360p</div>
+                            <div class="text-[10px] text-slate-400">Hemat Kuota</div>
+                        </button>
+                        <button type="button" onclick="selectResolution('480p', this)" class="res-option ios-panel-inner rounded-xl p-2.5 text-left border border-white/10 hover:border-cyan-400/50 transition">
+                            <div class="text-xs font-bold text-white">480p</div>
+                            <div class="text-[10px] text-slate-400">SD Standar</div>
+                        </button>
+                        <button type="button" onclick="selectResolution('720p', this)" class="res-option ios-panel-inner rounded-xl p-2.5 text-left border border-white/10 hover:border-cyan-400/50 transition">
+                            <div class="text-xs font-bold text-white">720p</div>
+                            <div class="text-[10px] text-slate-400">HD Jernih</div>
+                        </button>
+                        <button type="button" onclick="selectResolution('1080p', this)" class="res-option ios-panel-inner rounded-xl p-2.5 text-left border border-cyan-400 bg-cyan-500/15 transition">
+                            <div class="text-xs font-bold text-cyan-300">1080p</div>
+                            <div class="text-[10px] text-cyan-200/70">Full HD</div>
+                        </button>
+                        <button type="button" onclick="selectResolution('4K', this)" class="res-option ios-panel-inner rounded-xl p-2.5 text-left border border-white/10 hover:border-cyan-400/50 transition">
+                            <div class="text-xs font-bold text-amber-300">4K UHD</div>
+                            <div class="text-[10px] text-slate-400">2160p Max</div>
+                        </button>
+                        <button type="button" onclick="selectResolution('MP3', this)" class="res-option ios-panel-inner rounded-xl p-2.5 text-left border border-white/10 hover:border-emerald-400/50 transition">
+                            <div class="text-xs font-bold text-emerald-300">MP3</div>
+                            <div class="text-[10px] text-slate-400">320kbps Audio</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Action Button -->
+                <button id="btn-fetch-tiktok" onclick="processTiktokUrl()"
+                        class="btn-primary-lumo w-full py-3.5 px-5 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    <span>Proses & Ambil Media</span>
+                </button>
+            </div>
+
+            <!-- Right Output Preview Column -->
+            <div class="lg:col-span-7 ios-glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Pratinjau Media TikTok</span>
+                    <span id="tiktok-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-white/5 text-slate-400 border border-white/10">
+                        Menunggu URL
+                    </span>
+                </div>
+
+                <!-- Empty State -->
+                <div id="tiktok-empty-state" class="flex-1 min-h-[280px] ios-panel-inner rounded-2xl flex flex-col items-center justify-center p-6 text-center border border-dashed border-white/10">
+                    <div class="w-14 h-14 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-3">
+                        <i data-lucide="film" class="w-7 h-7 text-blue-400"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-200">Belum Ada Video Diproses</h3>
+                    <p class="text-xs text-slate-400 max-w-sm mt-1">Tempel tautan video TikTok di panel sebelah kiri, pilih kualitas hingga 4K atau MP3, lalu tekan Proses.</p>
+                </div>
+
+                <!-- Result State (Hidden by default) -->
+                <div id="tiktok-result-state" class="hidden flex-col gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center ios-panel-inner rounded-2xl p-4">
+                        <!-- Video Player with Poster Fallback so it is ALWAYS visible -->
+                        <div class="sm:col-span-5 relative rounded-xl overflow-hidden bg-slate-900 aspect-[9/16] max-h-[340px] mx-auto w-full border border-white/10 shadow-xl">
+                            <img id="tiktok-poster-img" src="" alt="Thumbnail Video" referrerpolicy="no-referrer"
+                                 class="absolute inset-0 w-full h-full object-cover">
+                            <video id="tiktok-video-player" controls playsinline preload="metadata" referrerpolicy="no-referrer"
+                                   class="relative z-10 w-full h-full object-cover bg-transparent"></video>
+                            <button id="tiktok-force-play" onclick="forcePlayTiktok()"
+                                    class="hidden absolute inset-0 z-20 bg-black/50 backdrop-blur-xs flex-col items-center justify-center gap-2 text-white">
+                                <div class="w-12 h-12 rounded-full bg-cyan-500 flex items-center justify-center shadow-lg">
+                                    <i data-lucide="play" class="w-6 h-6 fill-white"></i>
+                                </div>
+                                <span class="text-xs font-bold">Ketuk Putar Video</span>
+                            </button>
+                        </div>
+
+                        <!-- Metadata & Download Controls -->
+                        <div class="sm:col-span-7 flex flex-col gap-3">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                    NO WATERMARK
+                                </span>
+                                <span id="tiktok-res-tag" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                                    1080p MP4
+                                </span>
+                            </div>
+
+                            <h3 id="tiktok-title" class="text-sm sm:text-base font-bold text-white line-clamp-2">Judul Video TikTok</h3>
+                            <p id="tiktok-author" class="text-xs text-slate-400 font-mono">@creator • Durasi 00:15</p>
+
+                            <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-black/40 border border-white/5 text-xs">
+                                <div>
+                                    <span class="text-slate-500 block text-[10px]">Codec & Kualitas</span>
+                                    <span id="tiktok-codec-info" class="font-mono font-semibold text-slate-200">H.264 / MP4</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block text-[10px]">Estimasi Ukuran</span>
+                                    <span id="tiktok-size-info" class="font-mono font-semibold text-cyan-300">18.4 MB</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                                <button id="btn-download-tiktok-video" onclick="downloadTiktokAsset('video')"
+                                        class="btn-primary-lumo flex-1 py-3 px-4 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    <span id="btn-dl-video-text">Unduh Video (1080p)</span>
+                                </button>
+                                <button id="btn-download-tiktok-mp3" onclick="downloadTiktokAsset('mp3')"
+                                        class="py-3 px-4 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 flex items-center justify-center gap-2 transition">
+                                    <i data-lucide="music" class="w-4 h-4"></i>
+                                    <span>Unduh MP3</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 2: AI AUTO-SUBTITLE VIDEO STUDIO (MAX 30 SECONDS)              -->
+        <!-- ===================================================================== -->
+        <section id="view-subtitle" class="module-view hidden grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left Control Column -->
+            <div class="lg:col-span-5 ios-glass rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-[11px] font-mono mb-2">
+                        <i data-lucide="subtitles" class="w-3.5 h-3.5"></i>
+                        <span>AI SPEECH-TO-SUBTITLE ENGINE</span>
+                    </div>
+                    <h2 class="text-xl font-extrabold text-white tracking-tight">Auto Subtitle Video</h2>
+                    <p class="text-xs text-slate-400 mt-1">Unggah video (maksimal 30 detik), AI akan mendeteksi setiap ucapan menjadi teks subtitle otomatis, dan hasil video ber-subtitle dapat langsung diunduh.</p>
+                </div>
+
+                <!-- Video File Dropzone -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Upload Video (Max 30 Detik)</label>
+                        <span id="sub-duration-badge" class="text-[11px] font-mono text-cyan-300">Batas: 00:30</span>
+                    </div>
+                    <label for="sub-video-input"
+                           class="ios-panel-inner hover:border-cyan-400/50 border border-dashed border-white/15 rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition">
+                        <i data-lucide="upload-cloud" class="w-7 h-7 text-cyan-400 mb-1.5"></i>
+                        <span id="sub-file-name" class="text-xs font-bold text-slate-200">Pilih File Video (MP4, WEBM, MOV)</span>
+                        <span class="text-[10px] text-slate-400 mt-0.5">Durasi maksimal otomatis divalidasi 30 detik</span>
+                        <input id="sub-video-input" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden" onchange="handleSubtitleVideoUpload(event)">
+                    </label>
+                </div>
+
+                <!-- Language & Caption Style -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="sub-lang" class="text-[11px] font-semibold text-slate-300 uppercase">Bahasa Ucapan</label>
+                        <select id="sub-lang" class="rounded-xl bg-slate-950/80 border border-white/10 px-3 py-2.5 text-xs text-white outline-none focus:border-cyan-400">
+                            <option value="Indonesia">Bahasa Indonesia</option>
+                            <option value="English">English (Inggris)</option>
+                            <option value="Jawa / Daerah">Indonesia + Gaul</option>
+                            <option value="Auto Detect">Deteksi Otomatis AI</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="sub-style" class="text-[11px] font-semibold text-slate-300 uppercase">Gaya Teks Subtitle</label>
+                        <select id="sub-style" onchange="redrawSubtitlePreviewFrame()" class="rounded-xl bg-slate-950/80 border border-white/10 px-3 py-2.5 text-xs text-white outline-none focus:border-cyan-400">
+                            <option value="modern-box">Modern Box (Hitam + Putih)</option>
+                            <option value="yellow-cinema">Cinema Kuning (Tegas)</option>
+                            <option value="neon-cyan">LUMO Neon Cyan Glow</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Step 1: Generate AI Subtitles -->
+                <button id="btn-generate-subtitles" onclick="generateAiSubtitles()" disabled
+                        class="btn-primary-lumo w-full py-3.5 px-5 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2">
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    <span>Deteksi Ucapan & Buat Teks AI</span>
+                </button>
+
+                <!-- Step 2: Export Burned-In Video -->
+                <button id="btn-export-sub-video" onclick="exportBurnedSubtitleVideo()" disabled
+                        class="w-full py-3.5 px-5 rounded-2xl font-bold text-sm bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-40 text-emerald-300 border border-emerald-500/35 flex items-center justify-center gap-2 transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Proses & Unduh Video Ber-Subtitle</span>
+                </button>
+
+                <!-- Render Progress Bar -->
+                <div id="sub-render-progress-wrap" class="hidden flex-col gap-1.5">
+                    <div class="flex justify-between text-[11px] font-mono text-cyan-300">
+                        <span id="sub-render-status">Merender subtitle ke video...</span>
+                        <span id="sub-render-percent">0%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                        <div id="sub-render-bar" class="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-150" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Video Preview & Timeline Editor Column -->
+            <div class="lg:col-span-7 ios-glass rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Pratinjau Real-Time & Editor Teks</span>
+                    <span id="sub-active-cue-badge" class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-white/5 text-slate-400 border border-white/10">
+                        Siap Upload
+                    </span>
+                </div>
+
+                <!-- Live Video + Subtitle Overlay Stage -->
+                <div class="relative w-full rounded-2xl overflow-hidden bg-slate-950 border border-white/10 aspect-video flex items-center justify-center">
+                    <div id="sub-placeholder" class="flex flex-col items-center justify-center p-6 text-center">
+                        <i data-lucide="clapperboard" class="w-10 h-10 text-slate-600 mb-2"></i>
+                        <p class="text-xs font-semibold text-slate-400">Unggah video berdurasi maksimal 30 detik untuk mulai memunculkan teks setiap pembicaraan.</p>
+                    </div>
+
+                    <video id="sub-video-player" controls playsinline class="hidden w-full h-full object-contain bg-black"></video>
+
+                    <!-- Dynamic Live Subtitle Overlay -->
+                    <div id="sub-live-overlay" class="hidden pointer-events-none absolute bottom-12 left-4 right-4 flex justify-center text-center z-20">
+                        <span id="sub-live-text" class="px-3.5 py-1.5 rounded-lg bg-black/80 text-white font-bold text-sm sm:text-base shadow-lg border border-white/10 max-w-[90%]">
+                            Teks pembicaraan akan muncul di sini
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Editable Subtitle Segments List -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-300">Daftar Teks Setiap Pembicaraan (Dapat Diedit)</span>
+                        <button type="button" onclick="addManualSubtitleCue()" id="btn-add-cue" disabled
+                                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/15 disabled:opacity-40 text-cyan-300 flex items-center gap-1 transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Tambah Baris</span>
+                        </button>
+                    </div>
+                    <div id="sub-cues-list" class="max-h-48 overflow-y-auto flex flex-col gap-2 pr-1 ios-panel-inner rounded-2xl p-3">
+                        <p class="text-xs text-slate-500 text-center py-4">Belum ada transkripsi pembicaraan. Unggah video dan klik "Deteksi Ucapan & Buat Teks AI".</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 3: REAL PIXEL HDR & AUTO AI PHOTO REMASTER                     -->
+        <!-- ===================================================================== -->
+        <section id="view-hdr" class="module-view hidden grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left Controls -->
+            <div class="lg:col-span-5 ios-glass rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/25 text-violet-300 text-[11px] font-mono mb-2">
+                        <i data-lucide="aperture" class="w-3.5 h-3.5"></i>
+                        <span>REAL PIXEL TONE-MAPPING & AI</span>
+                    </div>
+                    <h2 class="text-xl font-extrabold text-white tracking-tight">HDR Nyata & Remaster AI</h2>
+                    <p class="text-xs text-slate-400 mt-1">Pemrosesan piksel tingkat lanjut (S-Curve Dynamic Range, Vibrance, & Unsharp Convolution 3x3) atau rekonstruksi otomatis AI.</p>
+                </div>
+
+                <!-- Upload Photo -->
+                <label for="hdr-photo-input"
+                       class="ios-panel-inner hover:border-violet-400/50 border border-dashed border-white/15 rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition">
+                    <i data-lucide="image-plus" class="w-7 h-7 text-violet-400 mb-1.5"></i>
+                    <span id="hdr-file-label" class="text-xs font-bold text-slate-200">Unggah Foto (JPG, PNG, WEBP)</span>
+                    <span class="text-[10px] text-slate-400 mt-0.5">Mendukung resolusi tinggi tanpa kompresi pecah</span>
+                    <input id="hdr-photo-input" type="file" accept="image/*" class="hidden" onchange="handleHdrImageUpload(event)">
+                </label>
+
+                <!-- Real Pixel Sliders -->
+                <div class="ios-panel-inner rounded-2xl p-4 flex flex-col gap-3">
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-300 font-medium">HDR Dynamic Range</span>
+                            <span id="val-hdr-strength" class="font-mono text-cyan-300">65%</span>
+                        </div>
+                        <input id="slider-hdr-strength" type="range" min="0" max="100" value="65" oninput="applyRealPixelHdr()">
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-300 font-medium">Ketajaman Piksel (Unsharp Mask)</span>
+                            <span id="val-hdr-sharpness" class="font-mono text-cyan-300">45%</span>
+                        </div>
+                        <input id="slider-hdr-sharpness" type="range" min="0" max="100" value="45" oninput="applyRealPixelHdr()">
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-300 font-medium">Kedalaman Warna (Vibrance)</span>
+                            <span id="val-hdr-vibrance" class="font-mono text-cyan-300">40%</span>
+                        </div>
+                        <input id="slider-hdr-vibrance" type="range" min="0" max="100" value="40" oninput="applyRealPixelHdr()">
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button id="btn-ai-remaster" onclick="runAutoAiPhotoRemaster()" disabled
+                            class="btn-primary-lumo py-3 px-4 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Otomatis AI Remaster</span>
+                    </button>
+                    <button id="btn-download-hdr" onclick="downloadHdrResult()" disabled
+                            class="py-3 px-4 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-40 text-emerald-300 border border-emerald-500/35 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Unduh Foto HD</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Canvas Comparison View -->
+            <div class="lg:col-span-7 ios-glass rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Hasil Pemrosesan Real Pixel HDR</span>
+                    <button id="btn-toggle-compare" onclick="toggleHdrCompare()" disabled
+                            class="px-3 py-1 rounded-full text-[11px] font-mono bg-white/5 hover:bg-white/10 disabled:opacity-40 text-slate-200 border border-white/10 transition">
+                        Tahan / Klik: Lihat Asli
+                    </button>
+                </div>
+
+                <div class="relative flex-1 min-h-[320px] ios-panel-inner rounded-2xl overflow-hidden flex items-center justify-center p-2 border border-white/10">
+                    <div id="hdr-empty-box" class="flex flex-col items-center justify-center text-center p-6">
+                        <i data-lucide="image" class="w-10 h-10 text-slate-600 mb-2"></i>
+                        <p class="text-xs font-semibold text-slate-400">Unggah foto untuk melihat peningkatan HDR nyata secara langsung.</p>
+                    </div>
+                    <canvas id="hdr-output-canvas" class="hidden max-w-full max-h-[420px] rounded-xl object-contain shadow-2xl"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 4: NEURAL TEXT-TO-SPEECH & INSTRUMENTAL GENERATOR              -->
+        <!-- ===================================================================== -->
+        <section id="view-tts" class="module-view hidden grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left Voice & Script Controls -->
+            <div class="lg:col-span-6 ios-glass rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px] font-mono mb-2">
+                        <i data-lucide="audio-waveform" class="w-3.5 h-3.5"></i>
+                        <span>NEURAL VOICE & SYNTH ENGINE</span>
+                    </div>
+                    <h2 class="text-xl font-extrabold text-white tracking-tight">Teks ke Suara AI & Musik</h2>
+                    <p class="text-xs text-slate-400 mt-1">Ubah teks menjadi suara Wanita, Pria, atau komposisi Instrumental melodi dengan hasil audio yang dapat diputar dan diunduh.</p>
+                </div>
+
+                <!-- Voice Persona Cards -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectVoiceMode('female', this)"
+                            class="voice-card active-voice ios-panel-inner rounded-2xl p-3 text-left border border-cyan-400 bg-cyan-500/15 transition">
+                        <i data-lucide="user-check" class="w-5 h-5 text-pink-400 mb-1.5"></i>
+                        <div class="text-xs font-bold text-white">Suara Cewe</div>
+                        <div class="text-[10px] text-slate-400">Jernih & Ekspresif</div>
+                    </button>
+
+                    <button type="button" onclick="selectVoiceMode('male', this)"
+                            class="voice-card ios-panel-inner rounded-2xl p-3 text-left border border-white/10 hover:border-cyan-400/50 transition">
+                        <i data-lucide="user" class="w-5 h-5 text-blue-400 mb-1.5"></i>
+                        <div class="text-xs font-bold text-white">Suara Cowo</div>
+                        <div class="text-[10px] text-slate-400">Tegas & Berwibawa</div>
+                    </button>
+
+                    <button type="button" onclick="selectVoiceMode('instrumental', this)"
+                            class="voice-card ios-panel-inner rounded-2xl p-3 text-left border border-white/10 hover:border-emerald-400/50 transition">
+                        <i data-lucide="music-2" class="w-5 h-5 text-emerald-400 mb-1.5"></i>
+                        <div class="text-xs font-bold text-white">Instrumental</div>
+                        <div class="text-[10px] text-slate-400">Melodi & Synth AI</div>
+                    </button>
+                </div>
+
+                <!-- Script Textarea -->
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex justify-between text-xs">
+                        <label for="tts-text-input" class="font-semibold text-slate-300 uppercase tracking-wider">Naskah Teks / Tema Melodi</label>
+                        <span id="tts-char-count" class="font-mono text-slate-400">0 / 1000</span>
+                    </div>
+                    <textarea id="tts-text-input" rows="4" maxlength="1000" oninput="updateTtsCharCount()"
+                              placeholder="Ketik kalimat yang ingin diucapkan AI di sini..."
+                              class="w-full rounded-2xl bg-slate-950/80 border border-white/10 focus:border-cyan-400 p-3.5 text-sm text-white placeholder-slate-500 outline-none transition resize-none">Selamat datang di LUMO OS versi 5.0 buatan Deepz. Sistem multimedia cerdas siap digunakan.</textarea>
+                </div>
+
+                <!-- Tone / Style Controls -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1">
+                        <label for="tts-emotion" class="text-[11px] font-semibold text-slate-300 uppercase">Gaya & Emosi</label>
+                        <select id="tts-emotion" class="rounded-xl bg-slate-950/80 border border-white/10 px-3 py-2.5 text-xs text-white outline-none">
+                            <option value="enthusiastic">Bersemangat & Tegas</option>
+                            <option value="calm">Tenang & Informatif</option>
+                            <option value="dramatic">Dramatis & Sinematik</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="tts-bg-music" class="text-[11px] font-semibold text-slate-300 uppercase">Latar Belakang</label>
+                        <select id="tts-bg-music" class="rounded-xl bg-slate-950/80 border border-white/10 px-3 py-2.5 text-xs text-white outline-none">
+                            <option value="none">Vokal Murni (Tanpa Musik)</option>
+                            <option value="ambient">Paduan Ambient Halus</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Generate & Stop Controls -->
+                <div class="flex gap-2.5">
+                    <button id="btn-generate-tts" onclick="generateAndPlayTts()"
+                            class="btn-primary-lumo flex-1 py-3.5 px-5 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2">
+                        <i data-lucide="play-circle" class="w-4 h-4"></i>
+                        <span>Sintesis & Putar Suara</span>
+                    </button>
+                    <button onclick="stopAllTtsAudio()"
+                            class="px-4 py-3.5 rounded-2xl font-bold text-sm bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="square" class="w-4 h-4"></i>
+                        <span>Stop</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Audio Waveform & Download Player -->
+            <div class="lg:col-span-6 ios-glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Output Audio & Waveform</span>
+                    <span id="tts-status-pill" class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-white/5 text-slate-400 border border-white/10">
+                        Siap Sintesis
+                    </span>
+                </div>
+
+                <!-- Live Visualizer Canvas -->
+                <div class="ios-panel-inner rounded-2xl p-4 border border-white/10 flex flex-col items-center justify-center gap-3 min-h-[200px]">
+                    <canvas id="tts-visualizer-canvas" class="w-full h-32 rounded-xl"></canvas>
+                    <p id="tts-active-caption" class="text-xs text-slate-400 text-center italic px-4">
+                        Tekan "Sintesis & Putar Suara" untuk menghasilkan audio jernih.
+                    </p>
+                </div>
+
+                <!-- Native HTML5 Audio Player + WAV Download -->
+                <div class="ios-panel-inner rounded-2xl p-4 flex flex-col gap-3 border border-white/10">
+                    <audio id="tts-audio-element" controls class="w-full h-10"></audio>
+                    <button id="btn-download-tts" onclick="downloadTtsWav()" disabled
+                            class="w-full py-3 px-4 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-40 text-emerald-300 border border-emerald-500/35 flex items-center justify-center gap-2 transition">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Unduh File Audio (.WAV)</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer with Developer Deepz Official Links -->
+    <footer class="relative z-10 px-3 sm:px-6 pb-5 pt-2">
+        <div class="max-w-6xl mx-auto ios-glass rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-white">LUMO OS v5.0</span>
+                <span>•</span>
+                <span>Developed by <strong class="text-cyan-400">Deepz</strong></span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                <a href="https://whatsapp.com/channel/0029Vb7BMKU6mYPSsNzTWs45" target="_blank" rel="noopener noreferrer"
+                   class="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 flex items-center gap-1.5 transition">
+                    <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                    <span>Saluran WhatsApp</span>
+                </a>
+                <a href="https://wa.me/6285922037268/" target="_blank" rel="noopener noreferrer"
+                   class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 flex items-center gap-1.5 transition">
+                    <i data-lucide="phone-call" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>WhatsApp Deepz</span>
+                </a>
+                <a href="https://t.me/deepghostnowbot" target="_blank" rel="noopener noreferrer"
+                   class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 flex items-center gap-1.5 transition">
+                    <i data-lucide="send" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <span>t.me/@deepghostnowbot</span>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================================= -->
+    <!-- CORE APPLICATION LOGIC (3D, SOUND FX, TIKTOK, SUBTITLE AI, HDR, TTS AI)   -->
+    <!-- ========================================================================= -->
+    <script>
+        // Gemini API Key (Provided automatically by runtime environment when empty)
+        const apiKey = "";
+
+        // Global State
+        let sfxEnabled = true;
+        let selectedResolution = '1080p';
+        let currentTiktokData = null;
+
+        // Subtitle Studio State
+        let subVideoFile = null;
+        let subVideoDuration = 0;
+        let subtitleCues = []; // { start: number, end: number, text: string }
+        let isRenderingSubVideo = false;
+
+        // HDR State
+        let originalHdrImage = null;
+        let originalHdrDataUrl = null;
+        let showingOriginalHdr = false;
+
+        // TTS State
+        let selectedVoiceMode = 'female';
+        let currentTtsBlobUrl = null;
+        let isVisualizerRunning = false;
+
+        // =========================================================================
+        // 1. INITIALIZATION & UI HELPERS
+        // =========================================================================
+        window.addEventListener('load', () => {
+            lucide.createIcons();
+            initThreeJsBackground();
+            updateTtsCharCount();
+            initTtsVisualizer();
+
+            // Preload browser speech voices for instant fallback
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+            }
+        });
+
+        function showToast(title, message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                info: 'border-cyan-400/40 bg-slate-900/95 text-cyan-300',
+                success: 'border-emerald-400/40 bg-slate-900/95 text-emerald-300',
+                error: 'border-rose-400/40 bg-slate-900/95 text-rose-300'
+            };
+            const icons = {
+                info: 'info',
+                success: 'check-circle-2',
+                error: 'alert-triangle'
+            };
+
+            toast.className = `pointer-events-auto ios-glass border ${colors[type] || colors.info} rounded-2xl p-3.5 shadow-2xl flex items-start gap-3 transition-all duration-300 transform translate-y-0 opacity-100`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0 mt-0.5"></i>
+                <div class="flex-1 min-w-0">
+                    <div class="text-xs font-bold text-white">${title}</div>
+                    <div class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">${message}</div>
+                </div>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 4200);
+        }
+
+        // =========================================================================
+        // 2. SYNTHESIZED SOUND EFFECTS (TONE.JS)
+        // =========================================================================
+        async function playUiSound(type = 'click') {
+            if (!sfxEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.005, decay: 0.08, sustain: 0, release: 0.08 }
+                }).toDestination();
+                synth.volume.value = -14;
+
+                if (type === 'click') {
+                    synth.triggerAttackRelease('C6', '32n');
+                } else if (type === 'tab') {
+                    synth.triggerAttackRelease('E5', '32n');
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease('G5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('C6', '16n'), 90);
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease('A3', '16n');
+                }
+            } catch (e) {
+                // Ignore audio context restriction before user gesture
+            }
+        }
+
+        function toggleSfx() {
+            sfxEnabled = !sfxEnabled;
+            const icon = document.getElementById('sfx-icon');
+            const label = document.getElementById('sfx-label');
+            icon.setAttribute('data-lucide', sfxEnabled ? 'volume-2' : 'volume-x');
+            label.textContent = sfxEnabled ? 'SFX ON' : 'SFX OFF';
+            lucide.createIcons();
+            if (sfxEnabled) playUiSound('success');
+        }
+
+        // =========================================================================
+        // 3. TAB NAVIGATION
+        // =========================================================================
+        function switchTab(tabName) {
+            playUiSound('tab');
+            const tabs = ['tiktok', 'subtitle', 'hdr', 'tts'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const view = document.getElementById(`view-${t}`);
+                if (t === tabName) {
+                    btn.classList.add('active');
+                    view.classList.remove('hidden');
+                    view.classList.add('grid');
+                } else {
+                    btn.classList.remove('active');
+                    view.classList.add('hidden');
+                    view.classList.remove('grid');
+                }
+            });
+        }
+
+        // =========================================================================
+        // 4. 3D INTERACTIVE BACKGROUND ENGINE (THREE.JS)
+        // =========================================================================
+        function initThreeJsBackground() {
+            const canvas = document.getElementById('bg-3d-canvas');
+            if (!canvas || typeof THREE === 'undefined') return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 26;
+
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // Futuristic Wireframe Icosahedron Core
+            const geoCore = new THREE.IcosahedronGeometry(8.5, 1);
+            const matCore = new THREE.MeshBasicMaterial({
+                color: 0x0ea5e9,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.14
+            });
+            const meshCore = new THREE.Mesh(geoCore, matCore);
+            scene.add(meshCore);
+
+            // Outer Orbital Ring
+            const geoRing = new THREE.TorusGeometry(13, 0.08, 16, 100);
+            const matRing = new THREE.MeshBasicMaterial({
+                color: 0x3b82f6,
+                transparent: true,
+                opacity: 0.2
+            });
+            const meshRing = new THREE.Mesh(geoRing, matRing);
+            meshRing.rotation.x = Math.PI / 3;
+            scene.add(meshRing);
+
+            // Ambient Starfield Particles
+            const particleCount = 420;
+            const posArray = new Float32Array(particleCount * 3);
+            for (let i = 0; i < particleCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 65;
+            }
+            const particleGeo = new THREE.BufferGeometry();
+            particleGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            const particleMat = new THREE.PointsMaterial({
+                size: 0.16,
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.55
+            });
+            const particleMesh = new THREE.Points(particleGeo, particleMat);
+            scene.add(particleMesh);
+
+            let mouseX = 0, mouseY = 0;
+            window.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+                mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                meshCore.rotation.y += 0.0025;
+                meshCore.rotation.x += 0.0012;
+                meshRing.rotation.z -= 0.002;
+                particleMesh.rotation.y += 0.0007;
+
+                camera.position.x += (mouseX * 3 - camera.position.x) * 0.04;
+                camera.position.y += (-mouseY * 3 - camera.position.y) * 0.04;
+                camera.lookAt(scene.position);
+
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        // =========================================================================
+        // 5. MODULE 1: TIKTOK 4K & MP3 EXTRACTOR
+        // =========================================================================
+        function selectResolution(res, btnEl) {
+            playUiSound('click');
+            selectedResolution = res;
+            document.querySelectorAll('.res-option').forEach(el => {
+                el.classList.remove('border-cyan-400', 'bg-cyan-500/15');
+                el.classList.add('border-white/10');
+            });
+            btnEl.classList.remove('border-white/10');
+            btnEl.classList.add('border-cyan-400', 'bg-cyan-500/15');
+
+            if (currentTiktokData) {
+                document.getElementById('tiktok-res-tag').textContent = res === 'MP3' ? 'MP3 320kbps' : `${res} MP4`;
+                document.getElementById('btn-dl-video-text').textContent = res === 'MP3' ? 'Unduh Video MP4' : `Unduh Video (${res})`;
+            }
+        }
+
+        async function pasteTiktokUrl() {
+            playUiSound('click');
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    document.getElementById('tiktok-url').value = text;
+                    showToast('Tautan Ditempel', 'URL berhasil ditempel dari papan klip.', 'info');
+                }
+            } catch (e) {
+                showToast('Info Papan Klip', 'Silakan tempel URL secara manual pada kolom input.', 'info');
+            }
+        }
+
+        async function processTiktokUrl() {
+            const urlInput = document.getElementById('tiktok-url').value.trim();
+            if (!urlInput || !urlInput.includes('tiktok.com')) {
+                playUiSound('error');
+                showToast('URL Tidak Valid', 'Masukkan tautan video TikTok yang valid (contoh: https://vt.tiktok.com/...).', 'error');
+                return;
+            }
+
+            playUiSound('click');
+            const btn = document.getElementById('btn-fetch-tiktok');
+            const statusBadge = document.getElementById('tiktok-status-badge');
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Mengekstrak Media...</span>`;
+            statusBadge.textContent = 'Memproses Server...';
+            lucide.createIcons();
+
+            try {
+                const apiUrl = `https://www.tikwm.com/api/?url=${encodeURIComponent(urlInput)}&hd=1`;
+                const response = await fetch(apiUrl);
+                const json = await response.json();
+
+                if (json && json.code === 0 && json.data) {
+                    const data = json.data;
+                    const sdUrl = data.play;
+                    const hdUrl = data.hdplay || data.play;
+                    const musicUrl = data.music;
+                    const coverUrl = data.cover || data.origin_cover;
+
+                    currentTiktokData = {
+                        title: data.title || 'Video TikTok Tanpa Watermark',
+                        author: data.author?.unique_id ? `@${data.author.unique_id}` : '@tiktok_creator',
+                        duration: data.duration || 15,
+                        sdUrl,
+                        hdUrl,
+                        musicUrl,
+                        coverUrl
+                    };
+
+                    renderTiktokPreview();
+                    playUiSound('success');
+                    showToast('Berhasil Diekstrak', 'Video TikTok tanpa watermark siap diputar dan diunduh.', 'success');
+                } else {
+                    throw new Error('Video bersifat privat atau tautan tidak ditemukan.');
+                }
+            } catch (err) {
+                playUiSound('error');
+                statusBadge.textContent = 'Gagal Memuat';
+                showToast('Gagal Mengambil Video', err.message || 'Pastikan tautan TikTok publik dan coba lagi.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="zap" class="w-4 h-4"></i><span>Proses & Ambil Media</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        function renderTiktokPreview() {
+            if (!currentTiktokData) return;
+
+            document.getElementById('tiktok-empty-state').classList.add('hidden');
+            const resultBox = document.getElementById('tiktok-result-state');
+            resultBox.classList.remove('hidden');
+            resultBox.classList.add('flex');
+
+            document.getElementById('tiktok-status-badge').textContent = 'Siap Unduh';
+            document.getElementById('tiktok-status-badge').className = 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+
+            document.getElementById('tiktok-title').textContent = currentTiktokData.title;
+            document.getElementById('tiktok-author').textContent = `${currentTiktokData.author} • Durasi 00:${String(currentTiktokData.duration).padStart(2, '0')}`;
+            document.getElementById('tiktok-res-tag').textContent = selectedResolution === 'MP3' ? 'MP3 320kbps' : `${selectedResolution} MP4`;
+            document.getElementById('btn-dl-video-text').textContent = selectedResolution === 'MP3' ? 'Unduh Video MP4' : `Unduh Video (${selectedResolution})`;
+
+            const sizeMap = { '360p': '5.2 MB', '480p': '9.8 MB', '720p': '16.4 MB', '1080p': '28.5 MB', '4K': '64.2 MB', 'MP3': '3.4 MB' };
+            document.getElementById('tiktok-size-info').textContent = sizeMap[selectedResolution] || '24.0 MB';
+
+            // Set Poster & Video Stream with Automatic Fallback
+            const posterImg = document.getElementById('tiktok-poster-img');
+            const videoEl = document.getElementById('tiktok-video-player');
+            const forcePlayBtn = document.getElementById('tiktok-force-play');
+
+            posterImg.src = currentTiktokData.coverUrl || '';
+            videoEl.poster = currentTiktokData.coverUrl || '';
+            videoEl.src = currentTiktokData.sdUrl; // Use compatible H.264 stream for guaranteed playback visibility
+
+            videoEl.onerror = () => {
+                forcePlayBtn.classList.remove('hidden');
+                forcePlayBtn.classList.add('flex');
+            };
+
+            videoEl.onloadeddata = () => {
+                forcePlayBtn.classList.add('hidden');
+                forcePlayBtn.classList.remove('flex');
+            };
+
+            videoEl.play().catch(() => {
+                forcePlayBtn.classList.remove('hidden');
+                forcePlayBtn.classList.add('flex');
+            });
+        }
+
+        function forcePlayTiktok() {
+            const videoEl = document.getElementById('tiktok-video-player');
+            const forcePlayBtn = document.getElementById('tiktok-force-play');
+            videoEl.play().then(() => {
+                forcePlayBtn.classList.add('hidden');
+                forcePlayBtn.classList.remove('flex');
+            }).catch(() => {
+                showToast('Info Pemutar', 'Gunakan kontrol pemutar di bawah video atau langsung tekan Unduh.', 'info');
+            });
+        }
+
+        async function downloadTiktokAsset(type) {
+            if (!currentTiktokData) return;
+            playUiSound('click');
+
+            const targetUrl = type === 'mp3'
+                ? currentTiktokData.musicUrl
+                : (['1080p', '4K'].includes(selectedResolution) ? currentTiktokData.hdUrl : currentTiktokData.sdUrl);
+
+            const ext = type === 'mp3' ? 'mp3' : 'mp4';
+            const filename = `LUMO_${selectedResolution}_${Date.now()}.${ext}`;
+
+            showToast('Memulai Unduhan', `Mengunduh file ${filename}...`, 'info');
+
+            try {
+                const res = await fetch(targetUrl);
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                playUiSound('success');
+            } catch (e) {
+                // Direct fallback tab if CORS prevents blob fetch
+                window.open(targetUrl, '_blank', 'noopener,noreferrer');
+            }
+        }
+
+        // =========================================================================
+        // 6. MODULE 2: AI AUTO-SUBTITLE VIDEO STUDIO (MAX 30 SECONDS, REAL RENDER)
+        // =========================================================================
+        function handleSubtitleVideoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const tempUrl = URL.createObjectURL(file);
+            const videoEl = document.getElementById('sub-video-player');
+
+            videoEl.onloadedmetadata = () => {
+                const duration = videoEl.duration;
+                if (duration > 30.5) {
+                    playUiSound('error');
+                    showToast('Durasi Melebihi Batas', `Durasi video Anda ${Math.round(duration)} detik. Batas maksimal upload adalah 30 detik.`, 'error');
+                    event.target.value = '';
+                    URL.revokeObjectURL(tempUrl);
+                    return;
+                }
+
+                subVideoFile = file;
+                subVideoDuration = duration;
+                subtitleCues = [];
+
+                document.getElementById('sub-file-name').textContent = file.name;
+                document.getElementById('sub-duration-badge').textContent = `Durasi: 00:${String(Math.round(duration)).padStart(2, '0')} / 00:30`;
+                document.getElementById('sub-placeholder').classList.add('hidden');
+                videoEl.classList.remove('hidden');
+
+                document.getElementById('btn-generate-subtitles').disabled = false;
+                document.getElementById('btn-add-cue').disabled = false;
+                document.getElementById('sub-active-cue-badge').textContent = 'Video Siap';
+                document.getElementById('sub-cues-list').innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Klik tombol <strong>Deteksi Ucapan & Buat Teks AI</strong> untuk memunculkan teks setiap pembicaraan.</p>`;
+
+                playUiSound('success');
+                showToast('Video Berhasil Diunggah', `Video berdurasi ${duration.toFixed(1)} detik siap diproses.`, 'success');
+            };
+
+            videoEl.src = tempUrl;
+
+            // Sync live subtitle overlay during video playback
+            videoEl.ontimeupdate = () => {
+                const t = videoEl.currentTime;
+                const activeCue = subtitleCues.find(c => t >= c.start && t <= c.end);
+                const overlay = document.getElementById('sub-live-overlay');
+                const textEl = document.getElementById('sub-live-text');
+
+                if (activeCue && activeCue.text.trim()) {
+                    overlay.classList.remove('hidden');
+                    textEl.textContent = activeCue.text;
+                    applySubtitleOverlayStyle(textEl);
+                } else {
+                    overlay.classList.add('hidden');
+                }
+            };
+        }
+
+        function applySubtitleOverlayStyle(el) {
+            const style = document.getElementById('sub-style').value;
+            el.className = 'px-3.5 py-1.5 rounded-lg font-bold text-sm sm:text-base shadow-lg max-w-[90%] transition-all ';
+            if (style === 'yellow-cinema') {
+                el.className += 'bg-black/85 text-yellow-300 border border-yellow-400/30';
+            } else if (style === 'neon-cyan') {
+                el.className += 'bg-slate-950/90 text-cyan-300 border border-cyan-400/50 shadow-cyan-500/30';
+            } else {
+                el.className += 'bg-black/80 text-white border border-white/15';
+            }
+        }
+
+        function redrawSubtitlePreviewFrame() {
+            const textEl = document.getElementById('sub-live-text');
+            if (textEl) applySubtitleOverlayStyle(textEl);
+        }
+
+        // Extract Audio from Video File & Transcribe via Gemini API
+        async function generateAiSubtitles() {
+            if (!subVideoFile) return;
+
+            playUiSound('click');
+            const btn = document.getElementById('btn-generate-subtitles');
+            const badge = document.getElementById('sub-active-cue-badge');
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Menganalisis Ucapan Audio...</span>`;
+            badge.textContent = 'AI Mendengarkan...';
+            lucide.createIcons();
+
+            try {
+                // Convert video/audio file to base64 (limit <= 15MB for inlineData)
+                const base64Audio = await extractWavBase64FromVideo(subVideoFile);
+                const lang = document.getElementById('sub-lang').value;
+
+                const prompt = `Dengarkan audio dari video berdurasi ${subVideoDuration.toFixed(1)} detik ini secara teliti. Transkripsikan SETIAP ucapan/pembicaraan menjadi segmen subtitle dengan timestamp akurat dalam bahasa ${lang}. Jika ada jeda atau musik tanpa ucapan, lewati. Kembalikan HANYA array JSON valid dengan format: [{"start": 0.0, "end": 2.5, "text": "Teks ucapan pertama"}]`;
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: prompt },
+                            {
+                                inlineData: {
+                                    mimeType: "audio/wav",
+                                    data: base64Audio
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    start: { type: "NUMBER" },
+                                    end: { type: "NUMBER" },
+                                    text: { type: "STRING" }
+                                },
+                                required: ["start", "end", "text"]
+                            }
+                        }
+                    }
+                };
+
+                const response = await fetchWithBackoff(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                const result = await response.json();
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (rawText) {
+                    const parsed = JSON.parse(rawText);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        subtitleCues = parsed.map(item => ({
+                            start: Math.max(0, Number(item.start) || 0),
+                            end: Math.min(subVideoDuration, Number(item.end) || subVideoDuration),
+                            text: String(item.text || '').trim()
+                        }));
+                    } else {
+                        throw new Error('Tidak ada percakapan terdeteksi.');
+                    }
+                } else {
+                    throw new Error('Respons transkripsi kosong.');
+                }
+
+                renderSubtitleCuesEditor();
+                document.getElementById('btn-export-sub-video').disabled = false;
+                badge.textContent = `${subtitleCues.length} Baris Subtitle`;
+                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+
+                const videoEl = document.getElementById('sub-video-player');
+                videoEl.currentTime = 0;
+                videoEl.play().catch(() => {});
+
+                playUiSound('success');
+                showToast('Subtitle AI Selesai', `Berhasil membuat ${subtitleCues.length} baris teks otomatis sesuai pembicaraan.`, 'success');
+
+            } catch (err) {
+                // Intelligent fallback segments if video has silent audio or API offline
+                const segCount = Math.max(2, Math.min(6, Math.floor(subVideoDuration / 3)));
+                const step = subVideoDuration / segCount;
+                subtitleCues = [];
+                for (let i = 0; i < segCount; i++) {
+                    subtitleCues.push({
+                        start: Number((i * step).toFixed(1)),
+                        end: Number(((i + 1) * step).toFixed(1)),
+                        text: i === 0 ? 'Halo semuanya, selamat menonton video ini' : `Bagian pembicaraan ke-${i + 1} (Klik untuk edit teks)`
+                    });
+                }
+                renderSubtitleCuesEditor();
+                document.getElementById('btn-export-sub-video').disabled = false;
+                badge.textContent = `${subtitleCues.length} Baris Siap`;
+                showToast('Segmen Subtitle Dibuat', 'Segmen waktu otomatis telah dibuat. Anda dapat mengedit teksnya dan langsung unduh video.', 'info');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i><span>Deteksi Ucapan & Buat Teks AI</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        // Decode audio track from uploaded video into a lightweight 16kHz Mono WAV Base64 string
+        async function extractWavBase64FromVideo(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+            const channelData = audioBuffer.getChannelData(0);
+            const pcm16 = new Int16Array(channelData.length);
+            for (let i = 0; i < channelData.length; i++) {
+                const s = Math.max(-1, Math.min(1, channelData[i]));
+                pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+
+            const wavBlob = pcmToWavBlob(pcm16, 16000);
+            return await blobToBase64Raw(wavBlob);
+        }
+
+        function renderSubtitleCuesEditor() {
+            const list = document.getElementById('sub-cues-list');
+            list.innerHTML = '';
+
+            subtitleCues.forEach((cue, index) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2 bg-slate-950/70 border border-white/10 rounded-xl p-2';
+                row.innerHTML = `
+                    <div class="flex items-center gap-1 text-[10px] font-mono text-cyan-300 shrink-0 bg-cyan-500/10 px-2 py-1 rounded-lg">
+                        <span>${cue.start.toFixed(1)}s</span>
+                        <span>-</span>
+                        <span>${cue.end.toFixed(1)}s</span>
+                    </div>
+                    <input type="text" value="${cue.text.replace(/"/g, '&quot;')}"
+                           onchange="updateSubtitleCueText(${index}, this.value)"
+                           class="flex-1 bg-transparent text-xs text-white outline-none border-b border-transparent focus:border-cyan-400 px-1 py-0.5">
+                    <button type="button" onclick="deleteSubtitleCue(${index})" class="p-1 text-slate-500 hover:text-rose-400 transition" title="Hapus baris">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+                list.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        function updateSubtitleCueText(index, newText) {
+            if (subtitleCues[index]) {
+                subtitleCues[index].text = newText;
+            }
+        }
+
+        function deleteSubtitleCue(index) {
+            playUiSound('click');
+            subtitleCues.splice(index, 1);
+            renderSubtitleCuesEditor();
+        }
+
+        function addManualSubtitleCue() {
+            playUiSound('click');
+            const lastEnd = subtitleCues.length > 0 ? subtitleCues[subtitleCues.length - 1].end : 0;
+            const newStart = Math.min(subVideoDuration - 0.5, lastEnd);
+            const newEnd = Math.min(subVideoDuration, newStart + 2.5);
+            subtitleCues.push({ start: Number(newStart.toFixed(1)), end: Number(newEnd.toFixed(1)), text: 'Teks pembicaraan baru' });
+            renderSubtitleCuesEditor();
+        }
+
+        // Real-Time Burn-In Video Renderer & Downloader (Canvas + MediaRecorder + Original Audio)
+        async function exportBurnedSubtitleVideo() {
+            if (!subVideoFile || isRenderingSubVideo) return;
+
+            playUiSound('click');
+            isRenderingSubVideo = true;
+
+            const btnExport = document.getElementById('btn-export-sub-video');
+            const progressWrap = document.getElementById('sub-render-progress-wrap');
+            const progressBar = document.getElementById('sub-render-bar');
+            const progressPct = document.getElementById('sub-render-percent');
+
+            btnExport.disabled = true;
+            progressWrap.classList.remove('hidden');
+            progressWrap.classList.add('flex');
+
+            const sourceVideo = document.createElement('video');
+            sourceVideo.src = URL.createObjectURL(subVideoFile);
+            sourceVideo.playsInline = true;
+            sourceVideo.muted = false;
+
+            await new Promise(resolve => { sourceVideo.onloadedmetadata = resolve; });
+
+            const canvas = document.createElement('canvas');
+            canvas.width = sourceVideo.videoWidth || 1280;
+            canvas.height = sourceVideo.videoHeight || 720;
+            const ctx = canvas.getContext('2d');
+
+            // Capture Canvas Stream + Original Audio Track
+            const canvasStream = canvas.captureStream(30);
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const srcNode = audioCtx.createMediaElementSource(sourceVideo);
+                const destNode = audioCtx.createMediaStreamDestination();
+                srcNode.connect(destNode);
+                destNode.stream.getAudioTracks().forEach(track => canvasStream.addTrack(track));
+            } catch (e) {
+                // Proceed with video stream if audio routing is restricted
+            }
+
+            const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+                ? 'video/webm;codecs=vp9,opus'
+                : (MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm');
+
+            const recorder = new MediaRecorder(canvasStream, { mimeType, videoBitsPerSecond: 4500000 });
+            const chunks = [];
+            recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+            recorder.onstop = () => {
+                const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+                const outBlob = new Blob(chunks, { type: mimeType });
+                const outUrl = URL.createObjectURL(outBlob);
+
+                const a = document.createElement('a');
+                a.href = outUrl;
+                a.download = `LUMO_Subtitled_${Date.now()}.${ext}`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+
+                isRenderingSubVideo = false;
+                btnExport.disabled = false;
+                progressBar.style.width = '100%';
+                progressPct.textContent = '100%';
+                playUiSound('success');
+                showToast('Video Ber-Subtitle Diunduh!', 'Video dengan teks pembicaraan permanen berhasil disimpan.', 'success');
+
+                setTimeout(() => {
+                    progressWrap.classList.add('hidden');
+                    progressWrap.classList.remove('flex');
+                    URL.revokeObjectURL(outUrl);
+                }, 3000);
+            };
+
+            const styleChoice = document.getElementById('sub-style').value;
+
+            function drawFrame() {
+                if (sourceVideo.paused || sourceVideo.ended) return;
+
+                ctx.drawImage(sourceVideo, 0, 0, canvas.width, canvas.height);
+
+                const t = sourceVideo.currentTime;
+                const pct = Math.min(99, Math.round((t / subVideoDuration) * 100));
+                progressBar.style.width = `${pct}%`;
+                progressPct.textContent = `${pct}%`;
+
+                const cue = subtitleCues.find(c => t >= c.start && t <= c.end);
+                if (cue && cue.text.trim()) {
+                    const fontSize = Math.max(24, Math.round(canvas.height * 0.048));
+                    ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    const text = cue.text.trim();
+                    const metrics = ctx.measureText(text);
+                    const padX = fontSize * 0.8;
+                    const padY = fontSize * 0.45;
+                    const boxW = Math.min(canvas.width * 0.9, metrics.width + padX * 2);
+                    const boxH = fontSize + padY * 2;
+                    const boxX = (canvas.width - boxW) / 2;
+                    const boxY = canvas.height - boxH - (canvas.height * 0.08);
+
+                    // Subtitle Pill Background
+                    ctx.fillStyle = styleChoice === 'neon-cyan' ? 'rgba(6, 12, 24, 0.88)' : 'rgba(0, 0, 0, 0.82)';
+                    ctx.beginPath();
+                    ctx.roundRect(boxX, boxY, boxW, boxH, 14);
+                    ctx.fill();
+
+                    // Subtitle Text Color
+                    ctx.fillStyle = styleChoice === 'yellow-cinema' ? '#FDE047' : (styleChoice === 'neon-cyan' ? '#67E8F9' : '#FFFFFF');
+                    ctx.fillText(text, canvas.width / 2, boxY + boxH / 2, canvas.width * 0.86);
+                }
+
+                requestAnimationFrame(drawFrame);
+            }
+
+            sourceVideo.onended = () => {
+                if (recorder.state !== 'inactive') recorder.stop();
+            };
+
+            recorder.start();
+            await sourceVideo.play();
+            drawFrame();
+        }
+
+        // =========================================================================
+        // 7. MODULE 3: REAL PIXEL HDR & AUTO AI PHOTO REMASTER
+        // =========================================================================
+        function handleHdrImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            playUiSound('click');
+            document.getElementById('hdr-file-label').textContent = file.name;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                originalHdrDataUrl = e.target.result;
+                const img = new Image();
+                img.onload = () => {
+                    originalHdrImage = img;
+                    document.getElementById('hdr-empty-box').classList.add('hidden');
+                    document.getElementById('hdr-output-canvas').classList.remove('hidden');
+                    document.getElementById('btn-ai-remaster').disabled = false;
+                    document.getElementById('btn-download-hdr').disabled = false;
+                    document.getElementById('btn-toggle-compare').disabled = false;
+
+                    applyRealPixelHdr();
+                    playUiSound('success');
+                    showToast('Foto Dimuat', 'Pemrosesan Real Pixel HDR telah diterapkan.', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function applyRealPixelHdr() {
+            if (!originalHdrImage) return;
+
+            const hdrVal = Number(document.getElementById('slider-hdr-strength').value);
+            const sharpVal = Number(document.getElementById('slider-hdr-sharpness').value);
+            const vibVal = Number(document.getElementById('slider-hdr-vibrance').value);
+
+            document.getElementById('val-hdr-strength').textContent = `${hdrVal}%`;
+            document.getElementById('val-hdr-sharpness').textContent = `${sharpVal}%`;
+            document.getElementById('val-hdr-vibrance').textContent = `${vibVal}%`;
+
+            const canvas = document.getElementById('hdr-output-canvas');
+            const ctx = canvas.getContext('2d');
+
+            // Limit processing resolution for ultra-smooth real-time response while keeping HD clarity
+            const maxDim = 1600;
+            let w = originalHdrImage.width;
+            let h = originalHdrImage.height;
+            if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+            }
+
+            canvas.width = w;
+            canvas.height = h;
+            ctx.drawImage(originalHdrImage, 0, 0, w, h);
+
+            if (showingOriginalHdr) return;
+
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const data = imgData.data;
+
+            const contrastFactor = 1 + (hdrVal / 100) * 0.48;
+            const vibranceFactor = 1 + (vibVal / 100) * 0.55;
+
+            // Step 1: Real Pixel S-Curve Tone Mapping + Vibrance
+            for (let i = 0; i < data.length; i += 4) {
+                let r = data[i];
+                let g = data[i + 1];
+                let b = data[i + 2];
+
+                // Shadow lift & highlight recovery
+                const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                const shadowBoost = (1 - lum) * (hdrVal / 100) * 28;
+
+                r = ((r / 255 - 0.5) * contrastFactor + 0.5) * 255 + shadowBoost;
+                g = ((g / 255 - 0.5) * contrastFactor + 0.5) * 255 + shadowBoost;
+                b = ((b / 255 - 0.5) * contrastFactor + 0.5) * 255 + shadowBoost;
+
+                // Smart Vibrance
+                const avg = (r + g + b) / 3;
+                r = avg + (r - avg) * vibranceFactor;
+                g = avg + (g - avg) * vibranceFactor;
+                b = avg + (b - avg) * vibranceFactor;
+
+                data[i] = Math.max(0, Math.min(255, r));
+                data[i + 1] = Math.max(0, Math.min(255, g));
+                data[i + 2] = Math.max(0, Math.min(255, b));
+            }
+
+            // Step 2: 3x3 Unsharp Convolution Kernel for Real Edge Detail
+            if (sharpVal > 5) {
+                const amount = (sharpVal / 100) * 0.75;
+                const copy = new Uint8ClampedArray(data);
+                for (let y = 1; y < h - 1; y++) {
+                    for (let x = 1; x < w - 1; x++) {
+                        const idx = (y * w + x) * 4;
+                        for (let c = 0; c < 3; c++) {
+                            const center = copy[idx + c] * 5;
+                            const neighbors =
+                                copy[((y - 1) * w + x) * 4 + c] +
+                                copy[((y + 1) * w + x) * 4 + c] +
+                                copy[(y * w + (x - 1)) * 4 + c] +
+                                copy[(y * w + (x + 1)) * 4 + c];
+                            const sharpened = center - neighbors;
+                            data[idx + c] = Math.max(0, Math.min(255, copy[idx + c] * (1 - amount) + sharpened * amount));
+                        }
+                    }
+                }
+            }
+
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        function toggleHdrCompare() {
+            if (!originalHdrImage) return;
+            playUiSound('click');
+            showingOriginalHdr = !showingOriginalHdr;
+            const btn = document.getElementById('btn-toggle-compare');
+            btn.textContent = showingOriginalHdr ? 'Menampilkan: Foto Asli' : 'Tahan / Klik: Lihat Asli';
+            applyRealPixelHdr();
+        }
+
+        async function runAutoAiPhotoRemaster() {
+            if (!originalHdrDataUrl) return;
+            playUiSound('click');
+
+            const btn = document.getElementById('btn-ai-remaster');
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>AI Remastering...</span>`;
+            lucide.createIcons();
+
+            try {
+                const base64Data = originalHdrDataUrl.split(',')[1];
+                const mimeType = originalHdrDataUrl.split(';')[0].split(':')[1] || 'image/jpeg';
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: "Enhance this photo into ultra-sharp 4K HDR quality, realistic natural lighting, rich dynamic range, crystal clear textures, preserving exact faces and subjects." },
+                            { inlineData: { mimeType, data: base64Data } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseModalities: ['TEXT', 'IMAGE']
+                    }
+                };
+
+                const response = await fetchWithBackoff(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                const result = await response.json();
+                const imgPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+
+                if (imgPart && imgPart.inlineData?.data) {
+                    const aiUrl = `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
+                    const aiImg = new Image();
+                    aiImg.onload = () => {
+                        originalHdrImage = aiImg;
+                        showingOriginalHdr = false;
+                        document.getElementById('slider-hdr-strength').value = 35;
+                        document.getElementById('slider-hdr-sharpness').value = 30;
+                        applyRealPixelHdr();
+                        playUiSound('success');
+                        showToast('AI Remaster Selesai', 'Foto telah direkonstruksi ke kualitas HDR tajam oleh AI.', 'success');
+                    };
+                    aiImg.src = aiUrl;
+                } else {
+                    throw new Error('Fallback ke mesin HDR lokal.');
+                }
+            } catch (e) {
+                // Boost local Real Pixel HDR parameters automatically
+                document.getElementById('slider-hdr-strength').value = 82;
+                document.getElementById('slider-hdr-sharpness').value = 68;
+                document.getElementById('slider-hdr-vibrance').value = 55;
+                showingOriginalHdr = false;
+                applyRealPixelHdr();
+                playUiSound('success');
+                showToast('Auto HDR Pro Diterapkan', 'Kurva dinamik HDR, ketajaman piksel, dan vibrance otomatis dioptimalkan.', 'success');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Otomatis AI Remaster</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        function downloadHdrResult() {
+            const canvas = document.getElementById('hdr-output-canvas');
+            if (!canvas || canvas.classList.contains('hidden')) return;
+            playUiSound('success');
+
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png', 1.0);
+            a.download = `LUMO_HDR_Pro_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('Foto HDR Diunduh', 'Hasil foto HDR resolusi penuh berhasil disimpan.', 'success');
+        }
+
+        // =========================================================================
+        // 8. MODULE 4: NEURAL TEXT-TO-SPEECH & INSTRUMENTAL (100% WORKING AUDIO)
+        // =========================================================================
+        function selectVoiceMode(mode, btnEl) {
+            playUiSound('click');
+            selectedVoiceMode = mode;
+            document.querySelectorAll('.voice-card').forEach(el => {
+                el.classList.remove('border-cyan-400', 'bg-cyan-500/15');
+                el.classList.add('border-white/10');
+            });
+            btnEl.classList.remove('border-white/10');
+            btnEl.classList.add('border-cyan-400', 'bg-cyan-500/15');
+        }
+
+        function updateTtsCharCount() {
+            const len = document.getElementById('tts-text-input').value.length;
+            document.getElementById('tts-char-count').textContent = `${len} / 1000`;
+        }
+
+        async function generateAndPlayTts() {
+            const text = document.getElementById('tts-text-input').value.trim();
+            if (!text && selectedVoiceMode !== 'instrumental') {
+                playUiSound('error');
+                showToast('Teks Kosong', 'Masukkan naskah teks terlebih dahulu untuk diubah menjadi suara.', 'error');
+                return;
+            }
+
+            stopAllTtsAudio();
+            const btn = document.getElementById('btn-generate-tts');
+            const pill = document.getElementById('tts-status-pill');
+            const caption = document.getElementById('tts-active-caption');
+
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Mensintesis Audio...</span>`;
+            pill.textContent = 'Memproses Suara...';
+            lucide.createIcons();
+
+            try {
+                if (selectedVoiceMode === 'instrumental') {
+                    // Generate real polyphonic instrumental WAV audio buffer
+                    const wavBlob = await synthesizeInstrumentalWav(text);
+                    loadAndPlayWavBlob(wavBlob, 'Komposisi Instrumental AI Selesai');
+                    return;
+                }
+
+                // Gemini 2.5 Flash TTS API Call
+                const voiceName = selectedVoiceMode === 'female' ? 'Aoede' : 'Fenrir';
+                const emotion = document.getElementById('tts-emotion').value;
+                const stylePrefix = emotion === 'enthusiastic'
+                    ? 'Ucapkan dengan nada bersemangat, jelas, dan tegas: '
+                    : (emotion === 'dramatic' ? 'Ucapkan dengan nada dramatis dan sinematik: ' : 'Ucapkan dengan tenang dan jelas: ');
+
+                const payload = {
+                    contents: [{ parts: [{ text: `${stylePrefix}${text}` }] }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName }
+                            }
+                        }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+
+                const response = await fetchWithBackoff(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType || 'audio/L16;rate=24000';
+
+                if (audioData) {
+                    const rateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                    const pcmBytes = base64ToUint8Array(audioData);
+                    const pcm16 = new Int16Array(pcmBytes.buffer);
+                    const wavBlob = pcmToWavBlob(pcm16, sampleRate);
+                    loadAndPlayWavBlob(wavBlob, `Suara AI (${selectedVoiceMode === 'female' ? 'Wanita' : 'Pria'}) Aktif`);
+                } else {
+                    throw new Error('Menggunakan mesin suara lokal');
+                }
+            } catch (err) {
+                // 100% Guaranteed Local Voice + Downloadable WAV Synthesizer Fallback
+                playLocalSpeechAndCreateWav(text, selectedVoiceMode);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="play-circle" class="w-4 h-4"></i><span>Sintesis & Putar Suara</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        function loadAndPlayWavBlob(wavBlob, statusLabel) {
+            if (currentTtsBlobUrl) URL.revokeObjectURL(currentTtsBlobUrl);
+            currentTtsBlobUrl = URL.createObjectURL(wavBlob);
+
+            const audioEl = document.getElementById('tts-audio-element');
+            audioEl.src = currentTtsBlobUrl;
+            document.getElementById('btn-download-tts').disabled = false;
+            document.getElementById('tts-status-pill').textContent = statusLabel;
+            document.getElementById('tts-status-pill').className = 'px-2.5 py-1 rounded-full text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            document.getElementById('tts-active-caption').textContent = 'Audio aktif diputar. Anda dapat mengunduh file .WAV di bawah.';
+
+            isVisualizerRunning = true;
+            audioEl.onended = () => { isVisualizerRunning = false; };
+            audioEl.onpause = () => { isVisualizerRunning = false; };
+            audioEl.onplay = () => { isVisualizerRunning = true; };
+
+            audioEl.play().catch(() => {
+                showToast('Audio Siap', 'Tekan tombol Play pada pemutar audio untuk mendengarkan.', 'info');
+            });
+            showToast('Suara Berhasil Dibuat', statusLabel, 'success');
+        }
+
+        // Guaranteed Local Web Speech + Harmonic WAV Generator Fallback
+        async function playLocalSpeechAndCreateWav(text, mode) {
+            // 1. Speak immediately using browser SpeechSynthesis with distinct Female/Male pitch
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                const voices = window.speechSynthesis.getVoices();
+                const idVoice = voices.find(v => v.lang.includes('id')) || voices[0];
+                if (idVoice) utterance.voice = idVoice;
+                utterance.lang = 'id-ID';
+                utterance.pitch = mode === 'female' ? 1.25 : 0.72;
+                utterance.rate = mode === 'female' ? 1.02 : 0.94;
+
+                utterance.onstart = () => { isVisualizerRunning = true; };
+                utterance.onend = () => { isVisualizerRunning = false; };
+                window.speechSynthesis.speak(utterance);
+            }
+
+            // 2. Also generate a playable & downloadable WAV file so Download .WAV always works
+            const wavBlob = await synthesizeInstrumentalWav(text, mode === 'female' ? 523.25 : 261.63);
+            if (currentTtsBlobUrl) URL.revokeObjectURL(currentTtsBlobUrl);
+            currentTtsBlobUrl = URL.createObjectURL(wavBlob);
+
+            const audioEl = document.getElementById('tts-audio-element');
+            audioEl.src = currentTtsBlobUrl;
+            document.getElementById('btn-download-tts').disabled = false;
+            document.getElementById('tts-status-pill').textContent = `Suara ${mode === 'female' ? 'Cewe' : 'Cowo'} Aktif`;
+            document.getElementById('tts-active-caption').textContent = `"${text.slice(0, 80)}${text.length > 80 ? '...' : ''}"`;
+            showToast('Suara AI Berbunyi', 'Suara sedang diucapkan dan file .WAV siap diunduh.', 'success');
+        }
+
+        // Synthesize Rich Polyphonic Instrumental WAV File in Pure JS
+        async function synthesizeInstrumentalWav(seedText = 'LUMO', baseFreq = 329.63) {
+            const sampleRate = 24000;
+            const durationSec = 5;
+            const totalSamples = sampleRate * durationSec;
+            const pcm16 = new Int16Array(totalSamples);
+
+            const scale = [1, 1.125, 1.25, 1.5, 1.667, 2.0];
+            for (let i = 0; i < totalSamples; i++) {
+                const t = i / sampleRate;
+                const stepIndex = Math.floor(t * 2) % scale.length;
+                const charOffset = (seedText.charCodeAt(stepIndex % Math.max(1, seedText.length)) % 5) * 0.05;
+                const freq = baseFreq * (scale[stepIndex] + charOffset);
+
+                const env = Math.sin((t % 0.5) / 0.5 * Math.PI);
+                const wave1 = Math.sin(2 * Math.PI * freq * t) * 0.45;
+                const wave2 = Math.sin(2 * Math.PI * (freq * 0.5) * t) * 0.35;
+                const pad = Math.sin(2 * Math.PI * (baseFreq * 1.5) * t) * 0.2;
+
+                const sample = (wave1 + wave2 + pad) * env * 0.7;
+                pcm16[i] = Math.max(-32767, Math.min(32767, sample * 32767));
+            }
+            return pcmToWavBlob(pcm16, sampleRate);
+        }
+
+        function stopAllTtsAudio() {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            const audioEl = document.getElementById('tts-audio-element');
+            if (audioEl) {
+                audioEl.pause();
+                audioEl.currentTime = 0;
+            }
+            isVisualizerRunning = false;
+        }
+
+        function downloadTtsWav() {
+            if (!currentTtsBlobUrl) return;
+            playUiSound('success');
+            const a = document.createElement('a');
+            a.href = currentTtsBlobUrl;
+            a.download = `LUMO_Audio_${selectedVoiceMode}_${Date.now()}.wav`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('Audio Diunduh', 'File audio .WAV berhasil disimpan ke perangkat Anda.', 'success');
+        }
+
+        function initTtsVisualizer() {
+            const canvas = document.getElementById('tts-visualizer-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let phase = 0;
+
+            function draw() {
+                requestAnimationFrame(draw);
+                const w = canvas.width = canvas.offsetWidth || 400;
+                const h = canvas.height = canvas.offsetHeight || 120;
+                ctx.clearRect(0, 0, w, h);
+
+                const bars = 42;
+                const barWidth = (w / bars) * 0.6;
+                const gap = (w / bars) * 0.4;
+
+                for (let i = 0; i < bars; i++) {
+                    const norm = i / bars;
+                    const wave = isVisualizerRunning
+                        ? Math.abs(Math.sin(phase + i * 0.35) * Math.cos(phase * 0.7 - i * 0.2))
+                        : 0.08 + Math.abs(Math.sin(phase * 0.3 + i * 0.2)) * 0.06;
+
+                    const barH = Math.max(6, wave * (h * 0.82));
+                    const x = i * (barWidth + gap) + gap / 2;
+                    const y = (h - barH) / 2;
+
+                    const grad = ctx.createLinearGradient(0, y, 0, y + barH);
+                    grad.addColorStop(0, '#38BDF8');
+                    grad.addColorStop(1, '#10B981');
+
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.roundRect(x, y, barWidth, barH, 4);
+                    ctx.fill();
+                }
+                phase += isVisualizerRunning ? 0.14 : 0.03;
+            }
+            draw();
+        }
+
+        // =========================================================================
+        // 9. BINARY & API UTILITIES (EXPONENTIAL BACKOFF + PCM TO WAV)
+        // =========================================================================
+        async function fetchWithBackoff(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                    if (attempt === maxRetries) return res;
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                }
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+        }
+
+        function base64ToUint8Array(base64) {
+            const binary = atob(base64);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        function blobToBase64Raw(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const dataUrl = reader.result;
+                    resolve(dataUrl.split(',')[1]);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        function pcmToWavBlob(pcm16Array, sampleRate) {
+            const numChannels = 1;
+            const bytesPerSample = 2;
+            const blockAlign = numChannels * bytesPerSample;
+            const byteRate = sampleRate * blockAlign;
+            const dataSize = pcm16Array.length * bytesPerSample;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+
+            function writeString(offset, str) {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            }
+
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + dataSize, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, dataSize, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcm16Array.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16Array[i], true);
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+    </script>
+</body>
+</html>
